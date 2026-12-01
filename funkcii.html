@@ -237,6 +237,7 @@ function home(){
     const n=U.groups.reduce((a,g)=>a+g.head.concat(...g.depts.map(d=>d.pos)).reduce((x,e)=>x+e.p.length,0),0), nd=U.groups.reduce((a,g)=>a+g.depts.length,0);
     return `<button class="row urow" type="button" data-go="u-${ui}">${uicon(U,true)}<span class="tx"><span class="t b">${esc(U.name)}</span><span class="s">${nd} отделов · ${n} сотрудников</span></span>${CHEV}</button>`}).join('')+`</div>`+feedHtml();
   $('out').innerHTML=h; results();
+  if(IMPREP&&OWNER){const w=document.createElement('div');w.className='warn';w.style.cssText='background:color-mix(in srgb,var(--tint) 12%,transparent);color:var(--ink)';w.innerHTML=IMPREP;$('out').insertBefore(w,$('out').children[2]||null)}
   if(UPFAIL&&OWNER){const w=document.createElement('div');w.className='warn';w.innerHTML='<b>Структура не обновилась автоматически.</b> Последние правки по АУП и филиалам могут быть не видны. <div style="margin-top:8px"><button class="bt pr" type="button" data-reseed="1">Обновить структуру по коду</button></div>';$('out').insertBefore(w,$('out').children[2]||null)}
 }
 function uScreen(ui){
@@ -537,6 +538,7 @@ async function start(){
   clearTimeout(slow); db=true; dbState='on'; feedOn=true; render();
   if(OWNER) clearKlodMarks().catch(e=>console.warn('clearKlodMarks',e));
   if(OWNER) fixKlod().catch(e=>alertBar('Перенос функций Клодзинский → Волянская не выполнен: '+(e.message||e)));
+  if(OWNER) importDocs().catch(e=>alertBar('Функции из документов не внесены: '+(e.message||e)));
   SB.channel('funkcii').on('postgres_changes',{event:'*',schema:'public',table:'items',filter:'coll=in.(fa,fe)'},p=>{
     const n=p.new&&p.new.coll?p.new:null, o=p.old||{}, coll=(n&&n.coll)||o.coll, id=(n&&n.id)||o.id; if(!id)return;
     const M=coll==='fe'?EDITS:coll==='fa'?ALL:null; if(!M)return;
@@ -574,6 +576,56 @@ async function fixKlod(){
   await putEdit(FLAG,{kind:'ack',c:-1,u:'',seen:{},n:ops.length});
   try{await SB.from('log').insert({by_email:ME,text:'Функционал: '+ops.length+' функций перенесено от Клодзинского к Волянской'})}catch(_){}
   render(); alertBar('Готово: '+ops.length+' функций перенесено от Клодзинского к Волянской ('+bt+').');
+}
+// Разовый импорт (01.12.2026): функции лабораторного подразделения (документ «Функциональные обязанности сотрудников лабораторного подразделения»)
+// и ДИ медсестры кабинета подготовки ЛС ОГФ (Караганда). Прежние функции этих должностей скрываются (запись с del:true, список сохранён в FLAG — можно вернуть), новые добавляются.
+const IMP_FLAG='import-lab-ogf-1'; let IMPREP='';
+async function importDocs(){
+  const st=EDITS[IMP_FLAG]||{}, done=st.done||{};
+  const r=await fetch('import-2026-12-01.json?v=1'); if(!r.ok)throw new Error('нет файла импорта'); const J=await r.json();
+  const use=[]; D.units.forEach((U,ui)=>U.groups.forEach((g,gi)=>{
+    g.head.forEach((e,pi)=>use.push({U,ui,gi,di:'h',pi,e,dn:''}));
+    g.depts.forEach((d,di)=>d.pos.forEach((e,pi)=>use.push({U,ui,gi,di,pi,e,dn:d.name||''})))}));
+  use.forEach(x=>{const c=D.cards[x.e.c];x.ft=c?c.t:'';x.t=c?disp(c.t):''});
+  const LG=x=>/ООЛЛ|СОЛЛ|логистик/i.test(x.ft+' '+x.dn), V=x=>/врач/i.test(x.t);
+  const RL=[
+    ['vrach_ooll','Врач ООЛЛ',x=>V(x)&&LG(x)],
+    ['ruk_ooll','Руководитель ООЛЛ',x=>/руководител|начальник/i.test(x.t)&&LG(x)],
+    ['spec_ooll','Специалист ООЛЛ',x=>/специалист/i.test(x.t)&&LG(x)],
+    ['dir_lab','Директор лабораторного подразделения',x=>/директор/i.test(x.t)],
+    ['zav_lab','Заведующий лабораторией',x=>/заведующ/i.test(x.t)],
+    ['vrach_kld','Врач КЛД / врач-генетик',x=>V(x)&&!LG(x)],
+    ['spec_lab','Специалист лаборатории',x=>/специалист/i.test(x.t)&&!LG(x)],
+    ['st_laborant','Старший лаборант',x=>/старш\S*\s+лаборант/i.test(x.t)&&!V(x)],
+    ['laborant','Лаборант',x=>/лаборант/i.test(x.t)&&!/старш/i.test(x.t)&&!V(x)],
+    ['st_ms_lab','Старшая медицинская сестра лаборатории',x=>/сестр/i.test(x.t)],
+  ];
+  const ruleOf=x=>{if(x.U.id==='Лаборатория'){const m=RL.find(([,,f])=>f(x));return m?m[0]:null}
+    if(x.U.id==='КРГ'&&/сестр/i.test(x.t)&&!/старш|руководител|главн/i.test(x.t)&&/разведени|подготовк\S*\s+лек|подготовк\S*\s+лс|фармац/i.test(x.ft+' '+x.dn))return 'ms_ogf';return null};
+  const byCard={}; use.forEach(x=>{(byCard[x.e.c]=byCard[x.e.c]||[]).push(x)});
+  const NM=Object.fromEntries(RL.map(([k,n])=>[k,n]).concat([['ms_ogf','Медсестра кабинета подготовки ЛС (ОГФ, Караганда)']]));
+  const plan={}, skip=[];
+  Object.entries(byCard).forEach(([ci,xs])=>{const ks=xs.map(ruleOf), k=ks.find(Boolean); if(!k)return;
+    if(k==='ms_ogf'){ if(xs.some(x=>BR.includes(x.U.id)&&!/разведени|подготовк|фармац/i.test(x.ft+' '+x.dn))){skip.push(NM[k]+' — карточка общая с другими медсёстрами');return} }
+    else if(ks.some(z=>z!==k)){skip.push(NM[k]+' («'+xs[0].t+'») — карточка общая с другими должностями');return}
+    (plan[k]=plan[k]||[]).push({ci:+ci,x:xs.find(x=>ruleOf(x)===k)})});
+  const got=[], hid=[]; let k0=0;
+  for(const key of Object.keys(NM)){ if(done[key])continue; const list=plan[key]; if(!list)continue; const src=key==='ms_ogf'?J.ms_ogf:J.lab[key]; if(!src)continue;
+    for(const {ci,x} of list){ const c=D.cards[ci], u=x.U.id;
+      c.ops.forEach((o,i)=>{if(BR.includes(u)&&o.br&&!o.br.includes(u))return; const id=ekey(ci,String(i),u); if(!(EDITS[id]&&EDITS[id].del))hid.push({id,c:ci,oi:String(i),u,proc:o.proc||''})});
+      for(const o of src){const nid='n'+(Date.now()+k0++).toString(36);
+        if(!await putEdit(ekey(ci,nid,u),Object.assign({},o,{c:ci,oi:nid,u,isNew:true,sec:'main',t0:Date.now()+k0,src:'док 01.12.2026'})))throw new Error('нет связи с базой')}
+      got.push(NM[key]+' → «'+x.t+'» ('+(UN[u]||u)+'): '+src.length);
+    }
+    done[key]=Date.now();
+  }
+  for(const h of hid){const old=EDITS[h.id]||{}; if(!await putEdit(h.id,Object.assign({},old,{c:h.c,oi:h.oi,u:h.u,del:true,proc:old.proc||h.proc,hiddenBy:IMP_FLAG})))throw new Error('нет связи с базой')}
+  const miss=Object.keys(NM).filter(k=>!done[k]&&!plan[k]).map(k=>NM[k]);
+  if(!got.length&&EDITS[IMP_FLAG])return;
+  await putEdit(IMP_FLAG,{kind:'ack',c:-1,u:'',seen:{},done,hidden:(st.hidden||[]).concat(hid.map(h=>h.id)),miss,skip});
+  try{await SB.from('log').insert({by_email:ME,text:'Функционал: импорт из документов 01.12.2026 — '+got.join('; ')})}catch(_){}
+  IMPREP=`<b>Функции из документов внесены.</b>${got.length?'<div style="margin-top:6px">'+got.map(esc).join('<br>')+'</div>':''}${hid.length?`<div style="margin-top:6px">Прежние функции этих должностей скрыты (${hid.length}), их можно вернуть.</div>`:''}${miss.length||skip.length?'<div style="margin-top:6px"><b>Не нашлось:</b> '+esc(miss.concat(skip).join('; '))+'</div>':''}`;
+  render();
 }
 // Новые должности, которых ещё нет в загруженной структуре: добавляются на странице, чтобы в них можно было переносить функции.
 // Номер карточки постоянный (9001), поэтому перенесённые функции не теряются при обновлении страницы.
