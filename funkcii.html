@@ -187,10 +187,11 @@ function nav(back,title){document.querySelector('.nav').hidden=!back&&!title;$('
 const warn=()=>dbState==='off'?`<div class="warn">Изменения сейчас не сохраняются: нет связи с базой или доступ не выдан. Обновите страницу.</div>`:'';
 function render(){
   if(!D)return;
-  const {k,a}=parse(); const lv={'':0,u:1,d:2,p:3,f:4,a:4,m:5,g:5}[k]||0; const out=$('out');
+  const {k,a}=parse(); const lv={'':0,u:1,d:2,p:3,f:4,a:4,m:5,g:5,r:1}[k]||0; const out=$('out');
   out.classList.remove('anim'); if(lv>depth){void out.offsetWidth;out.classList.add('anim')} depth=lv;
   try{
     if((k==='f'||k==='p'||k==='a'||k==='g')&&hidden(D.cards[posList(+a[0],+a[1],a[2])[+a[3]].c])){location.hash='';return}
+    if(k==='r'&&OWNER) return rScreen(a[0]==='all'?'all':'fri');
     if(k==='f') return fScreen(+a[0],+a[1],a[2],+a[3],a[4]);
     if(k==='m') return mScreen(+a[0],+a[1],a[2],+a[3],a[4]||'all');
     if(k==='g') return gScreen(+a[0],+a[1],a[2],+a[3]);
@@ -226,13 +227,36 @@ function feedHtml(){
     const go=L?`f-${L[0]}-${L[1]}-${L[2]}-${L[3]}-${x.oi}`:'';
     return `<button class="row" type="button" ${go&&!(x._e&&x.del)?`data-go="${go}"`:''}><span class="tx"><span class="t"><b>${esc(nm(x.by))}</b> · ${esc(what)}</span><span class="s">${esc(UN[x.u]||x.u||'')} · ${esc(disp(c.t))}${o||x.proc?' · «'+esc((o&&o.proc)||x.proc||'')+'»':''}${x.how&&!x._e?' — '+esc(x.how):''}</span></span><span class="r">${when(x.at)}</span></button>`}).join('')+`</div>`;
 }
+/* --- закладка «Результат»: кто и что исправил по должностям --- */
+const RCARD=`<a class="orgcard" href="#r-fri" style="margin-top:8px"><span class="ui big" style="background:#8a5a00" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M5 6.5l2 2 3-3.5M5 13.5l2 2 3-3.5M5 20.5l2 2M13 7h7M13 14h7M13 21h7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tx"><span class="t b">Результат</span><span class="s">Кто и что исправил: по должностям, с пятницы 27.11</span></span>${CHEV}</a>`;
+function rScreen(per){
+  sub(''); subCard(-1,''); nav(['','Функционал'],'Результат');
+  const from=per==='all'?0:new Date(2026,10,27).getTime();
+  const evs=Object.values(ALL).filter(x=>x.at&&x.c!=null).map(x=>({u:x.u,c:x.c,by:x.by,at:x.at,k:x.st?x.st:(x.how?'how':'off')}))
+    .concat(Object.values(EDITS).filter(e=>e.kind!=='ack'&&e.c>=0).map(e=>({u:e.u,c:e.c,by:e.by,at:e.at,k:e.del?(e.movedTo?'mv':'del'):e.isNew?(e.movedFrom?'mv':'add'):'txt'})))
+    .filter(x=>x.at>=from);
+  const G={}; evs.forEach(x=>{const k=x.u+'|'+x.c;const g=G[k]=G[k]||{u:x.u,c:x.c,by:new Set(),at:0,do:0,no:0,diff:0,add:0,txt:0,oth:0};
+    g.by.add(nm(x.by)); g.at=Math.max(g.at,x.at);
+    if(x.k==='do'||x.k==='no'||x.k==='diff')g[x.k]++; else if(x.k==='add')g.add++; else if(x.k==='txt')g.txt++; else g.oth++});
+  const rows=Object.values(G).filter(g=>D.cards[g.c]&&!hidden(D.cards[g.c])).sort((a,b)=>b.at-a.at);
+  const people=new Set(); rows.forEach(g=>g.by.forEach(p=>people.add(p)));
+  const chip=(id,t)=>`<button type="button" class="row" data-go="r-${id}" style="min-height:40px;${per===id?'font-weight:700;color:var(--tint)':''}"><span class="tx"><span class="t">${t}</span></span></button>`;
+  let h=`<h1>Результат</h1><p class="sub">Какие должности исправлены и кто это сделал. Нажмите на должность, чтобы открыть её функции.</p>
+  <div class="list" style="display:grid;grid-template-columns:1fr 1fr">${chip('fri','С пятницы 27.11')}${chip('all','За всё время')}</div>
+  <div class="sh">Итого: ${rows.length} должн. · ${people.size} чел.</div>`;
+  if(!rows.length) return $('out').innerHTML=h+`<div class="ppl" style="color:var(--muted)">За этот период правок нет.</div>`;
+  h+=`<div class="list feed">`+rows.map(g=>{const L=LOC[g.u+'|'+g.c];const c=D.cards[g.c];
+    const parts=[g.do&&`Делаю ${g.do}`,g.no&&`Не делаю ${g.no}`,g.diff&&`Иначе ${g.diff}`,g.add&&`добавлено ${g.add}`,g.txt&&`изменён текст ${g.txt}`,g.oth&&`прочее ${g.oth}`].filter(Boolean).join(' · ');
+    return `<button class="row" type="button" ${L?`data-go="p-${L[0]}-${L[1]}-${L[2]}-${L[3]}"`:''}><span class="tx"><span class="t b">${esc(UN[g.u]||g.u||'')} · ${esc(disp(c.t))}</span><span class="s">${esc([...g.by].join(', '))} · ${esc(parts)}</span></span><span class="r">${when(g.at)}</span>${CHEV}</button>`}).join('')+`</div>`;
+  $('out').innerHTML=h;
+}
 function home(){
   sub(''); subCard(-1,''); nav(null,'');
   let h=`<h1>Функционал</h1><p class="sub">ТОО «Центр гематологии» · новая структура</p>
   <a class="orgcard" href="./"><span class="ui big" style="background:var(--navy)" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="3" y="16" width="6" height="5" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="15" y="16" width="6" height="5" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M12 8v4M6 16v-4h12v4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tx"><span class="t b">Новая оргструктура</span><span class="s">Схема подразделений и штатная расстановка</span></span>${CHEV}</a>
   <a class="orgcard" href="sestry.html" style="margin-top:8px"><span class="ui big" style="background:#b8562f" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4 10h16M9 3v4M15 3v4M12 13v5M9.5 15.5h5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="tx"><span class="t b">Сестринский блок</span><span class="s">Наряд на день, график смен медсестёр, ПИТ и санитарок, функционал на оценку</span></span>${CHEV}</a>
   <a class="orgcard" href="golosovanie.html" style="margin-top:8px"><span class="ui big" style="background:#173a63" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 20h16" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="tx"><span class="t b">Согласование функций</span><span class="s">Голосование руководителей сестринских служб: за / против / воздержусь</span></span>${CHEV}</a>
- <a class="orgcard" href="fakt.html" style="margin-top:8px"><span class="ui big" style="background:#1e4d33" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="3" y="16" width="6" height="5" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="15" y="16" width="6" height="5" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M12 8v4M6 16v-4h12v4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tx"><span class="t b">Старая оргструктура</span><span class="s">Расстановка по факту, ноябрь 2026</span></span>${CHEV}</a> <div class="search"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Поиск по фамилии" autocomplete="off" aria-label="Фамилия сотрудника" value="${esc(Q)}"></div><div id="res"></div>
+ <a class="orgcard" href="fakt.html" style="margin-top:8px"><span class="ui big" style="background:#1e4d33" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="3" y="16" width="6" height="5" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="15" y="16" width="6" height="5" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M12 8v4M6 16v-4h12v4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tx"><span class="t b">Старая оргструктура</span><span class="s">Расстановка по факту, ноябрь 2026</span></span>${CHEV}</a>${OWNER?RCARD:''}<div class="search"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Поиск по фамилии" autocomplete="off" aria-label="Фамилия сотрудника" value="${esc(Q)}"></div><div id="res"></div>
   <div class="sh">Подразделения</div><div class="list">`+D.units.map((U,ui)=>{
     const n=U.groups.reduce((a,g)=>a+g.head.concat(...g.depts.map(d=>d.pos)).reduce((x,e)=>x+e.p.length,0),0), nd=U.groups.reduce((a,g)=>a+g.depts.length,0);
     return `<button class="row urow" type="button" data-go="u-${ui}">${uicon(U,true)}<span class="tx"><span class="t b">${esc(U.name)}</span><span class="s">${nd} отделов · ${n} сотрудников</span></span>${CHEV}</button>`}).join('')+`</div>`+feedHtml();
