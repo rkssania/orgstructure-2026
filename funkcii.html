@@ -191,7 +191,7 @@ function render(){
   out.classList.remove('anim'); if(lv>depth){void out.offsetWidth;out.classList.add('anim')} depth=lv;
   try{
     if((k==='f'||k==='p'||k==='a'||k==='g')&&hidden(D.cards[posList(+a[0],+a[1],a[2])[+a[3]].c])){location.hash='';return}
-    if(k==='r'&&OWNER) return rScreen(a[0]==='all'?'all':'fri');
+    if(k==='r'&&OWNER) return rScreen(a[0]==='all'||a[0]==='new'?a[0]:'fri');
     if(k==='f') return fScreen(+a[0],+a[1],a[2],+a[3],a[4]);
     if(k==='m') return mScreen(+a[0],+a[1],a[2],+a[3],a[4]||'all');
     if(k==='g') return gScreen(+a[0],+a[1],a[2],+a[3]);
@@ -229,6 +229,24 @@ function feedHtml(){
 }
 /* --- закладка «Результат»: кто и что исправил по должностям --- */
 const RCARD=`<a class="orgcard" href="#r-fri" style="margin-top:8px"><span class="ui big" style="background:#8a5a00" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M5 6.5l2 2 3-3.5M5 13.5l2 2 3-3.5M5 20.5l2 2M13 7h7M13 14h7M13 21h7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tx"><span class="t b">Результат</span><span class="s">Кто и что исправил: по должностям, с пятницы 27.11</span></span>${CHEV}</a>`;
+/* должности, где нет ни одной отметки и ни одной правки текста */
+function notStarted(){
+  const seen=new Set(), out=[];
+  D.units.forEach((U,ui)=>{const list=[];U.groups.forEach((g,gi)=>{
+    const add=(e,di,pi,dname)=>{const c=D.cards[e.c];const k=U.id+'|'+e.c;if(!c||hidden(c)||seen.has(k))return;
+      const st=stats(ui,gi,e);if(!st.n||st.done)return;
+      if(Object.values(EDITS).some(x=>x.kind!=='ack'&&x.c===e.c&&(x.u===U.id||!BR.includes(x.u)&&!BR.includes(U.id))))return;
+      seen.add(k);list.push({go:`p-${ui}-${gi}-${di}-${pi}`,t:disp(c.t),d:dname,p:e.p,n:st.n})};
+    g.head.forEach((e,pi)=>add(e,'h',pi,g.name));g.depts.forEach((d,di)=>d.pos.forEach((e,pi)=>add(e,di,pi,dn(d.name))))});
+    if(list.length)out.push({name:U.name,list})});
+  return out;
+}
+function nHtml(){
+  const N=notStarted(), total=N.reduce((a,u)=>a+u.list.length,0);
+  let h=`<div class="sh">Не начато: ${total} должн.</div>`;
+  if(!total)return h+`<div class="ppl" style="color:var(--muted)">Все должности начаты.</div>`;
+  return h+N.map(u=>`<div class="sh">${esc(u.name)} · ${u.list.length}</div><div class="list">`+u.list.map(x=>`<button class="row" type="button" data-go="${x.go}" style="background:color-mix(in srgb,var(--no) 14%,var(--card))"><span class="tx"><span class="t b">${esc(x.t)}</span><span class="s">${esc(x.d)} · ${x.p.length?esc(x.p.join(', ')):'вакансия'}</span></span><span class="r">0/${x.n}</span>${CHEV}</button>`).join('')+`</div>`).join('');
+}
 function rScreen(per){
   sub(''); subCard(-1,''); nav(['','Функционал'],'Результат');
   const from=per==='all'?0:new Date(2026,10,27).getTime();
@@ -242,8 +260,9 @@ function rScreen(per){
   const people=new Set(); rows.forEach(g=>g.by.forEach(p=>people.add(p)));
   const chip=(id,t)=>`<button type="button" class="row" data-go="r-${id}" style="min-height:40px;${per===id?'font-weight:700;color:var(--tint)':''}"><span class="tx"><span class="t">${t}</span></span></button>`;
   let h=`<h1>Результат</h1><p class="sub">Какие должности исправлены и кто это сделал. Нажмите на должность, чтобы открыть её функции.</p>
-  <div class="list" style="display:grid;grid-template-columns:1fr 1fr">${chip('fri','С пятницы 27.11')}${chip('all','За всё время')}</div>
-  <div class="sh">Итого: ${rows.length} должн. · ${people.size} чел.</div>`;
+  <div class="list" style="display:grid;grid-template-columns:1fr 1fr 1fr">${chip('fri','С пятницы 27.11')}${chip('all','За всё время')}${chip('new','Не начато')}</div>
+  ${per==='new'?'':`<div class="sh">Итого: ${rows.length} должн. · ${people.size} чел.</div>`}`;
+  if(per==='new') return $('out').innerHTML=h+nHtml();
   if(!rows.length) return $('out').innerHTML=h+`<div class="ppl" style="color:var(--muted)">За этот период правок нет.</div>`;
   h+=`<div class="list feed">`+rows.map(g=>{const L=LOC[g.u+'|'+g.c];const c=D.cards[g.c];
     const parts=[g.do&&`Делаю ${g.do}`,g.no&&`Не делаю ${g.no}`,g.diff&&`Иначе ${g.diff}`,g.add&&`добавлено ${g.add}`,g.txt&&`изменён текст ${g.txt}`,g.oth&&`прочее ${g.oth}`].filter(Boolean).join(' · ');
