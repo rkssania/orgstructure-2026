@@ -135,6 +135,15 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:8px 0 2px;text-wr
 .login .lk{background:none;border:0;color:var(--tint);padding:0;cursor:pointer;font:inherit;font-size:15px}
 .me-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:24px}
 .me-bar button{background:none;border:0;color:var(--tint);cursor:pointer;font:inherit;font-size:13px}
+button.orgcard{width:100%;border:0;text-align:left;font:inherit;cursor:pointer}
+.pd{background:var(--card);border-radius:12px;overflow:hidden}
+.pi{padding:12px 16px}.pi+.pi{border-top:.5px solid var(--line)}
+.pi .k{font-size:13px;font-weight:700;color:var(--diff);text-transform:uppercase;letter-spacing:.02em}
+.pi .b{font-weight:600;margin-top:3px}.pi .ch{font-size:14.5px;margin-top:4px}.pi .ch s{color:var(--muted)}
+.pi .w{font-size:13px;color:var(--muted);margin-top:4px}
+.pi .ob{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.pi .ob button{border:0;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600;cursor:pointer;background:color-mix(in srgb,var(--idle) 35%,transparent);color:var(--ink)}
+.pi .ob button.y{background:var(--ok);color:#fff}.pi .ob button:disabled{opacity:.5}
 </style></head><body>
 <div class="nav"><div class="in"><span id="nb"></span><span class="nt" id="nt"></span><span></span></div></div>
 <div class="wrap" id="out"><div class="msg">Загружаю…</div></div>
@@ -187,10 +196,11 @@ function nav(back,title){document.querySelector('.nav').hidden=!back&&!title;$('
 const warn=()=>dbState==='off'?`<div class="warn">Изменения сейчас не сохраняются: нет связи с базой или доступ не выдан. Обновите страницу.</div>`:'';
 function render(){
   if(!D)return;
-  const {k,a}=parse(); const lv={'':0,u:1,d:2,p:3,f:4,a:4,m:5,g:5,r:1}[k]||0; const out=$('out');
+  const {k,a}=parse(); const lv={'':0,u:1,d:2,p:3,f:4,a:4,m:5,g:5,r:1,k:1}[k]||0; const out=$('out');
   out.classList.remove('anim'); if(lv>depth){void out.offsetWidth;out.classList.add('anim')} depth=lv;
   try{
     if((k==='f'||k==='p'||k==='a'||k==='g')&&hidden(D.cards[posList(+a[0],+a[1],a[2])[+a[3]].c])){location.hash='';return}
+    if(k==='k'&&OWNER) return kScreen();
     if(k==='r'&&OWNER) return rScreen(a[0]==='all'||a[0]==='new'?a[0]:'fri');
     if(k==='f') return fScreen(+a[0],+a[1],a[2],+a[3],a[4]);
     if(k==='m') return mScreen(+a[0],+a[1],a[2],+a[3],a[4]||'all');
@@ -276,6 +286,7 @@ function home(){
   <a class="orgcard" href="sestry.html" style="margin-top:8px"><span class="ui big" style="background:#b8562f" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4 10h16M9 3v4M15 3v4M12 13v5M9.5 15.5h5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="tx"><span class="t b">Сестринский блок</span><span class="s">Наряд на день, график смен медсестёр, ПИТ и санитарок, функционал на оценку</span></span>${CHEV}</a>
   <a class="orgcard" href="golosovanie.html" style="margin-top:8px"><span class="ui big" style="background:#173a63" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 20h16" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="tx"><span class="t b">Согласование функций</span><span class="s">Голосование руководителей сестринских служб: за / против / воздержусь</span></span>${CHEV}</a>
  <a class="orgcard" href="fakt.html" style="margin-top:8px"><span class="ui big" style="background:#1e4d33" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="3" y="16" width="6" height="5" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="15" y="16" width="6" height="5" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M12 8v4M6 16v-4h12v4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tx"><span class="t b">Старая оргструктура</span><span class="s">Расстановка по факту, ноябрь 2026</span></span>${CHEV}</a>${OWNER?RCARD:''}<div class="search"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Поиск по фамилии" autocomplete="off" aria-label="Фамилия сотрудника" value="${esc(Q)}"></div><div id="res"></div>
+  ${OWNER?(()=>{const n=allPend().reduce((a,x)=>a+x.l.length,0);return `<a class="orgcard" href="#k" style="margin-top:8px"><span class="ui big" style="background:#2f8a4f" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tx"><span class="t b">Принять правки</span><span class="s">${n?'Ждут решения: '+n:'Все правки проверены'}</span></span>${CHEV}</a><button class="orgcard" type="button" data-dlall="1" style="margin-top:8px"><span class="ui big" style="background:#1d5fbf" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tx"><span class="t b">Скачать весь функционал</span><span class="s">Один файл Excel: все подразделения и список сотрудников</span></span></button>`})():''}
   <div class="sh">Подразделения</div><div class="list">`+D.units.map((U,ui)=>{
     const n=U.groups.reduce((a,g)=>a+g.head.concat(...g.depts.map(d=>d.pos)).reduce((x,e)=>x+e.p.length,0),0), nd=U.groups.reduce((a,g)=>a+g.depts.length,0);
     return `<button class="row urow" type="button" data-go="u-${ui}">${uicon(U,true)}<span class="tx"><span class="t b">${esc(U.name)}</span><span class="s">${nd} отделов · ${n} сотрудников</span></span>${CHEV}</button>`}).join('')+`</div>`+feedHtml();
@@ -320,7 +331,7 @@ function pScreen(ui,gi,di,pi){
   let h=`<h1>${esc(disp(c.t))}</h1><p class="sub">${esc(short(U.name))} · ${esc(deptName(ui,gi,di))}</p>
   <div class="ppl"><div class="lbl">${e.p.length>1?'Сотрудники · '+e.p.length:'Сотрудник'}</div>${e.n?`<div style="color:var(--muted);font-size:14px;margin-bottom:4px">По штату: ${e.n} ${e.n<5?'ставки':'ставок'}</div>`:''}${!e.p.length?'<span style="color:var(--muted)">Вакансия</span>':(e.p.length<=4||panel.all)?esc(e.p.join(', ')):esc(e.p.slice(0,3).join(', '))+` <button type="button" data-all="1" style="background:none;border:0;padding:0;color:var(--tint);cursor:pointer">и ещё ${e.p.length-3} — показать</button>`}</div>
   <div class="prog"><span>Отмечено ${s.done} из ${s.n}</span><span class="bar"><i style="width:${pc('do')}%;background:var(--ok)"></i><i style="width:${pc('diff')}%;background:var(--diff)"></i><i style="width:${pc('no')}%;background:var(--no)"></i></span></div>
-  <div class="legend"><span><i class="dot do"></i>Делаю ${s.do}</span><span><i class="dot diff"></i>Иначе ${s.diff}</span><span><i class="dot no"></i>Не делаю ${s.no}</span><span><i class="dot"></i>Не отмечено ${s.n-s.done}</span></div>${warn()}`;
+  <div class="legend"><span><i class="dot do"></i>Делаю ${s.do}</span><span><i class="dot diff"></i>Иначе ${s.diff}</span><span><i class="dot no"></i>Не делаю ${s.no}</span><span><i class="dot"></i>Не отмечено ${s.n-s.done}</span></div>${warn()}`+pendHtml(ui,gi,di,pi,e);
   const ob=othEdits(e.c,U.id);
   {const nOth=ops.filter(([o,oi])=>othOf(oi,ALL[oid(ui,gi,e.c,oi)]||{}).length).length+ob.length; if(nOth) h+=`<div class="warn" style="background:color-mix(in srgb,var(--tint) 12%,transparent);color:var(--ink)"><b>В других филиалах изменили ${nOth} ${nOth===1?'функцию':nOth<5?'функции':'функций'}</b> этой должности. Проверьте ниже, так ли у вас.</div>`;}
   if(ob.length) h+=`<div class="sh">Изменения из других филиалов</div><div class="flist">`+ob.map(x=>`<div class="fr" style="grid-template-columns:minmax(0,1fr)"><div><b>${esc(UN[x.u])}</b> · ${x.del?'удалили':x.isNew?'добавили':'изменили'}: «${esc(x.proc||((c.ops[+x.oi]||{}).proc)||'')}»${!x.del&&!x.isNew&&x.desc?`<span class="who" style="color:var(--muted)">${esc(x.desc)}</span>`:''}</div><div class="ob" style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt pr" type="button" data-take="${esc(x.id)}">Так же у нас</button><button class="bt" type="button" data-skip="${esc(x.id)}">У нас по-другому</button></div></div>`).join('')+`</div>`;
@@ -332,6 +343,7 @@ function pScreen(ui,gi,di,pi){
       return `<div class="fr"><button class="fn" type="button" data-go="f-${ui}-${gi}-${di}-${pi}-${oi}"><span class="num">${i+1}.</span><span class="tt">${esc(o.proc||'')}${tag}<span class="s">${a.st==='diff'&&a.how?esc(a.how):'Подробнее ›'}</span>${o.ed?`<span class="who">${esc(nm(o.ed.by))}, ${when(o.ed.at)}</span>`:''}</span></button><div class="sc" role="group" aria-label="Ответ">${Object.entries(ST).map(([k,v])=>`<button type="button" class="${k}" data-st="${k}" data-id="${id}" aria-pressed="${a.st===k}">${v}</button>`).join('')}</div>${othBox(oi,a,id)}</div>`}).join('')+(dbState!=='off'?`<button class="addb" type="button" data-go="a-${ui}-${gi}-${di}-${pi}-${sec}">＋ Добавить функцию</button>`:'')+`</div>`;
   });
   if(dbState!=='off') h+=`<div class="links" style="margin-top:18px"><button type="button" data-go="g-${ui}-${gi}-${di}-${pi}">Забрать функции из другой должности</button>${ops.length?`<button type="button" data-go="m-${ui}-${gi}-${di}-${pi}-all">Должность упраздняется — перенести все функции</button>`:''}</div>`;
+  h+=dlHtml(e);
   const t=encodeURIComponent(`Комментарий по функциям\n${U.name} · ${c.t}\n\n`);
   h+=`<div class="sh">Общий комментарий</div><div class="ppl" style="color:var(--muted)">Кто на самом деле занимает должность, чего не хватает — напишите в WhatsApp.<a class="wa" href="https://wa.me/${WA}?text=${t}" target="_blank" rel="noopener">Написать в WhatsApp</a><div style="margin-top:6px;font-size:13px">Номер: +7 705 517 00 15</div></div>`;
   $('out').innerHTML=h;
@@ -504,6 +516,8 @@ document.addEventListener('submit',async ev=>{if(ev.target.id!=='ef')return;ev.p
     if(await putEdit(ekey(ci,oi,U.id),Object.assign({},old,v,{c:ci,oi,u:U.id,kind:'',del:false},old.isNew?{}:{base:base?base.proc:''}))){panel={};render()}}
 });
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.acc||b.dataset.accall){accClick(b);return}
+  if(b.dataset.dl!=null||b.dataset.dlall){dlClick(b);return}
   if(b.dataset.reseed){seedScreen('Введите код загрузки данных — структура обновится до последней версии. Отметки и правки коллег сохранятся.');return}
   if(b.dataset.edit){panel={edit:1};render();window.scrollTo(0,0);return}
   if(b.dataset.mvc!=null){MV.copy=b.dataset.mvc==='1';render();return}
@@ -682,6 +696,135 @@ function addNewPositions(){
       put(np.dept); if(!done)put(np.alt);
     });
   });
+}
+/* ---------- Принять правки (только владелец) и выгрузка в Excel ---------- */
+const isOwnerBy=by=>OWNERS.includes(String(by||'').toLowerCase());
+const DK=id=>'ok-'+id;
+const decided=(id,at)=>{const d=EDITS[DK(id)];return !!(d&&d.refAt>=at)};
+const sameU=(a,b)=>a===b||(!BR.includes(a)&&!BR.includes(b));
+// правки, которые ждут решения по должности: изменения текста/добавления/удаления коллег и отметки «Не делаю» / «Иначе»
+function pendOf(ui,gi,e){
+  const U=D.units[ui],u=U.id,ci=e.c,c=D.cards[ci],out=[]; if(!c)return out;
+  Object.values(EDITS).forEach(x=>{if(x.kind==='ack'||x.c!==ci||!sameU(x.u,u)||x.hiddenBy||isOwnerBy(x.by)||decided(x.id,x.at))return;out.push({t:'e',x,oi:String(x.oi),at:x.at})});
+  opsOf(c,u).forEach(([o,oi])=>{const id=oid(ui,gi,ci,oi),a=ALL[id];if(!a||!(a.st==='no'||a.st==='diff')||isOwnerBy(a.by)||decided(id,a.at))return;out.push({t:'m',id,a,o,oi:String(oi),at:a.at})});
+  return out.sort((p,q)=>p.at-q.at);
+}
+function allPend(){const r=[];D.units.forEach((U,ui)=>allPos(ui).forEach(x=>{const c=D.cards[x.e.c];if(!c)return;const l=pendOf(ui,x.gi,x.e);if(l.length)r.push(Object.assign({ui,U,l,t:disp(c.t)},x))}));return r}
+function pendHtml(ui,gi,di,pi,e){
+  if(!OWNER)return'';const l=pendOf(ui,gi,e);if(!l.length)return'';const c=D.cards[e.c];
+  const q=s=>'«'+esc(s||'—')+'»';
+  return `<div class="sh">Правки на решение · ${l.length}</div><div class="pd">`+l.map(p=>{
+    if(p.t==='e'){const x=p.x,base=x.oi&&x.oi[0]!=='n'?c.ops[+x.oi]:null;let k,b='',bt=['Принять','Отклонить'];
+      if(x.isNew){k=x.movedFrom?(x.copy?'Скопирована из «'+esc(x.movedFrom.t)+'»':'Перенесена из «'+esc(x.movedFrom.t)+'»'):'Новая функция';b=`<div class="b">${esc(x.proc||'')}</div>${x.desc?`<div class="ch">${esc(x.desc)}</div>`:''}`}
+      else if(x.del){k=x.movedTo?'Перенесена в «'+esc(x.movedTo.t)+'»':'Удалена';b=`<div class="b">${esc(x.proc||(base&&base.proc)||'')}</div>`;bt=[x.movedTo?'Принять перенос':'Принять удаление','Вернуть функцию']}
+      else{k='Изменён текст';const ch=F.filter(([f])=>x[f]!=null&&(x[f]||'')!==((base&&base[f])||'')).map(([f,lb])=>`<div class="ch"><b>${esc(lb)}:</b> <s>${q(base&&base[f])}</s> → ${q(x[f])}</div>`).join('');b=`<div class="b">${esc(x.proc||(base&&base.proc)||'')}</div>`+(ch||'<div class="ch">Текст не отличается от исходного</div>')}
+      return `<div class="pi"><div class="k">${k}</div>${b}<div class="w">${esc(nm(x.by))}, ${when(x.at)}</div><div class="ob"><button type="button" class="y" data-acc="y" data-ak="e" data-ref="${esc(x.id)}">${bt[0]}</button><button type="button" data-acc="n" data-ak="e" data-ref="${esc(x.id)}">${bt[1]}</button></div></div>`}
+    const a=p.a,o=p.o;let k,b=`<div class="b">${esc(o.proc||'')}</div>`,btn;
+    if(a.st==='no'){k='Отметка «Не делаю»';btn=`<button type="button" class="y" data-acc="y" data-ak="m" data-ref="${p.id}">Убрать функцию</button><button type="button" data-go="m-${ui}-${gi}-${di}-${pi}-${p.oi}">Перенести в другую должность</button><button type="button" data-acc="n" data-ak="m" data-ref="${p.id}">Оставить</button>`}
+    else if(a.how){k='Отметка «Иначе»';b+=`<div class="ch"><b>Как делают:</b> ${esc(a.how)}</div>`;btn=`<button type="button" class="y" data-acc="y" data-ak="m" data-ref="${p.id}">Записать в описание</button><button type="button" data-acc="n" data-ak="m" data-ref="${p.id}">Оставить как было</button>`}
+    else{k='Отметка «Иначе» без пояснения';btn=`<button type="button" class="y" data-acc="n" data-ak="m" data-ref="${p.id}">Просмотрено</button>`}
+    return `<div class="pi"><div class="k">${k}</div>${b}<div class="w">${esc(nm(a.by))}, ${when(a.at)}</div><div class="ob">${btn}</div></div>`}).join('')+
+  (l.length>1?`<div class="pi"><div class="ob"><button type="button" data-accall="1">Принять всё (${l.length})</button></div></div>`:'')+`</div>`;
+}
+function kScreen(){
+  nav(['','Функционал'],'Правки');
+  const L=allPend(),n=L.reduce((a,x)=>a+x.l.length,0);
+  let h=`<h1>Принять правки</h1><p class="sub">Что изменили коллеги и ещё не проверено. Откройте должность: по каждой правке — «Принять» или «Отклонить». Отклонённая правка возвращает функцию как было.</p>`;
+  if(!n)return $('out').innerHTML=h+`<div class="ppl" style="color:var(--muted)">Все правки проверены.</div>`;
+  h+=`<div class="sh">Ждут решения: ${n} · должностей: ${L.length}</div>`;
+  D.units.forEach((U,ui)=>{const l=L.filter(x=>x.ui===ui);if(!l.length)return;
+    h+=`<div class="sh">${esc(U.name)}</div><div class="list">`+l.map(x=>`<button class="row" type="button" data-go="p-${ui}-${x.gi}-${x.di}-${x.pi}"><span class="tx"><span class="t b">${esc(x.t)}</span><span class="s">${esc(x.d)} · ${esc(x.e.p.join(', ')||'вакансия')}</span></span><span class="r">${x.l.length}</span>${CHEV}</button>`).join('')+`</div>`});
+  $('out').innerHTML=h;
+}
+let ACCB=false;
+async function decRec(id,ok,refAt,acc){return putEdit(DK(id),{kind:'ack',c:-1,u:'',seen:{},ok,ref:id,refAt,acc:acc||null})}
+async function revertEdit(x){
+  const pd=EDITS[DK(x.id)],acc=pd&&pd.acc,c=D.cards[x.c],base=x.oi&&String(x.oi)[0]!=='n'?c.ops[+x.oi]:null;
+  const d=Object.assign({},x);delete d.id;
+  if(acc){Object.assign(d,acc.f,{del:!!acc.del})}
+  else if(x.isNew){d.del=true}
+  else{F.forEach(([f])=>{d[f]=(base&&base[f])||''});d.del=false;delete d.movedTo}
+  if(!await putEdit(x.id,d))return false;
+  if(!acc&&x.isNew&&x.movedFrom&&!x.copy){const s=EDITS[ekey(x.movedFrom.c,x.movedFrom.oi,x.movedFrom.u)];
+    if(s&&s.del&&s.movedTo){const sd=Object.assign({},s);delete sd.id;delete sd.movedTo;sd.del=false;if(await putEdit(s.id,sd))await decRec(s.id,'no',EDITS[s.id].at,(EDITS[DK(s.id)]||{}).acc)}}
+  if(!acc&&x.del&&x.movedTo){const t=Object.values(EDITS).find(y=>y.isNew&&!y.del&&y.movedFrom&&y.movedFrom.c===x.c&&String(y.movedFrom.oi)===String(x.oi)&&y.movedFrom.u===x.u);
+    if(t){const td=Object.assign({},t);delete td.id;td.del=true;if(await putEdit(t.id,td))await decRec(t.id,'no',EDITS[t.id].at,null)}}
+  return decRec(x.id,'no',EDITS[x.id].at,acc);
+}
+async function decide(kind,id,yes){
+  if(kind==='e'){const x=EDITS[id];if(!x)return;
+    if(yes)return decRec(id,'yes',x.at,{f:pick(x),del:!!x.del});
+    return revertEdit(x)}
+  const a=ALL[id];if(!a)return;const mm=id.match(/^u(\d+)g(\d+)c(\d+)o(\w+)$/);if(!mm)return;
+  const u=D.units[+mm[1]].id,ci=+mm[3],oi=mm[4],k=ekey(ci,oi,u),old=EDITS[k]||{},o=(opsOf(D.cards[ci],u).find(([,x])=>x===oi)||[])[0]||{},base=oi[0]==='n'?null:D.cards[ci].ops[+oi];
+  if(yes&&a.st==='no'){if(!await putEdit(k,Object.assign({},old,{c:ci,oi,u,kind:'',del:true,proc:o.proc||''})))return}
+  if(yes&&a.st==='diff'&&a.how){if(!await putEdit(k,Object.assign({},old,{desc:a.how},{c:ci,oi,u,kind:'',del:false},old.isNew||!base?{}:{base:base.proc})))return}
+  return decRec(id,yes?'yes':'no',a.at);
+}
+async function accClick(b){
+  if(ACCB)return;ACCB=true;b.disabled=true;
+  try{
+    if(b.dataset.accall){const {a}=parse();const ui=+a[0],gi=+a[1],e=posList(ui,gi,a[2])[+a[3]],l=pendOf(ui,gi,e),nNo=l.filter(p=>p.t==='m'&&p.a.st==='no').length;
+      if(!confirm(`Принять все правки (${l.length}) по этой должности?`+(nNo?`\nФункции с отметкой «Не делаю» (${nNo}) будут убраны из должности.`:'')))return;
+      for(const p of l){if(p.t==='e')await decide('e',p.x.id,true);else await decide('m',p.id,!(p.a.st==='diff'&&!p.a.how))}
+      alertOk('Принято: '+l.length)}
+    else await decide(b.dataset.ak,b.dataset.ref,b.dataset.acc==='y');
+  }finally{ACCB=false;render()}
+}
+function alertOk(m){alertBar(m);const el=$('abar');if(el)el.style.background='#2f8a4f';setTimeout(()=>{if(el)el.style.background='#c4452f'},5000)}
+/* выгрузка */
+async function needXL(){if(window.ExcelJS)return;await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.onload=res;s.onerror=()=>rej(new Error('не загрузилась библиотека Excel — проверьте интернет'));document.head.appendChild(s)})}
+function saveXL(buf,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const fnSafe=s=>String(s||'').replace(/[\\/:*?"<>|«»—]+/g,' ').replace(/\s+/g,' ').trim().slice(0,110);
+const XF='Times New Roman',XB={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}},XH={type:'pattern',pattern:'solid',fgColor:{argb:'FF1B2F57'}},XS={type:'pattern',pattern:'solid',fgColor:{argb:'FFE8ECF4'}};
+const XC=[['№',5],['Функция',36],['Описание',52],['Получает',26],['От кого',20],['Передаёт',26],['Кому',20],['Отметка',12],['Как на самом деле',34],['Статус',14]];
+function posRows(ui,gi,e){
+  const U=D.units[ui],c=D.cards[e.c],pend=new Set(OWNER?pendOf(ui,gi,e).map(p=>p.oi):[]),out={main:[],side:[]};
+  opsOf(c,U.id).forEach(([o,oi])=>{const a=ALL[oid(ui,gi,e.c,oi)]||{};
+    const st=pend.has(String(oi))?'Ждёт решения':(o.ed&&!isOwnerBy(o.ed.by)&&decided(o.ed.id,o.ed.at)?'Принято':'');
+    (out[o.sec==='side'?'side':'main']).push([o.proc||'',o.desc||'',o.inp||'',o.frm||'',o.outp||'',o.to||'',a.st?ST[a.st]:'',a.how||'',st])});
+  return out;
+}
+function xlHead(ws,r,cols,off){cols.forEach(([h],i)=>{const x=ws.getCell(r,i+1+(off||0));x.value=h;x.font={name:XF,bold:true,size:11,color:{argb:'FFFFFFFF'}};x.fill=XH;x.border=XB;x.alignment={vertical:'middle',horizontal:'center',wrapText:true}});ws.getRow(r).height=30}
+function xlCells(ws,r,vals,off){vals.forEach((v,i)=>{const x=ws.getCell(r,i+1+(off||0));x.value=v;x.font={name:XF,size:11};x.border=XB;x.alignment={vertical:'top',wrapText:true}})}
+async function dlPos(ui,gi,di,pi,person){
+  await needXL();const U=D.units[ui],e=posList(ui,gi,di)[pi],c=D.cards[e.c],R=posRows(ui,gi,e),N=XC.length;
+  const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('Функционал',{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}}});
+  ws.columns=XC.map(([,w])=>({width:w}));
+  ws.mergeCells(1,1,1,N);const t=ws.getCell(1,1);t.value='Функционал должности';t.font={name:XF,bold:true,size:14};
+  const info=[['Сотрудник',person||(e.p.join(', ')||'вакансия')],['Должность',disp(c.t)],['Подразделение',U.name],['Отдел',deptName(ui,gi,di)],['Дата выгрузки',new Date().toLocaleDateString('ru-RU')]];
+  info.forEach(([k,v],i)=>{const r=i+2;ws.mergeCells(r,1,r,2);ws.mergeCells(r,3,r,N);const a=ws.getCell(r,1),b=ws.getCell(r,3);a.value=k;b.value=v;a.font={name:XF,bold:true,size:11};b.font={name:XF,size:11};b.alignment={wrapText:true,vertical:'top'}});
+  let r=info.length+3;xlHead(ws,r,XC);ws.views=[{state:'frozen',ySplit:r}];r++;
+  [['main','Основные обязанности'],['side','Сопутствующие обязанности']].forEach(([s,n])=>{const l=R[s];if(!l.length)return;
+    ws.mergeCells(r,1,r,N);const h=ws.getCell(r,1);h.value=n;h.font={name:XF,bold:true,size:11};h.fill=XS;h.border=XB;r++;
+    l.forEach((v,i)=>{xlCells(ws,r,[i+1].concat(v));ws.getCell(r,1).alignment={vertical:'top',horizontal:'center'};r++})});
+  if(!R.main.length&&!R.side.length){ws.mergeCells(r,1,r,N);ws.getCell(r,1).value='Функции пока не заполнены';ws.getCell(r,1).font={name:XF,italic:true};r++}
+  r+=2;ws.mergeCells(r,1,r,N);const sg=ws.getCell(r,1);sg.value=`С функционалом ознакомлен(а): ____________________ / ${person||'____________________'} /     «___» ____________ 20___ г.`;sg.font={name:XF,size:11};
+  saveXL(await wb.xlsx.writeBuffer(),'Функционал - '+fnSafe(person||(disp(c.t)+' '+short(U.name)))+'.xlsx');
+}
+async function dlAll(){
+  await needXL();const wb=new ExcelJS.Workbook(),PC=[['Блок',20],['Отдел',26],['Должность',30],['Сотрудники',30],['Ставки',8]],cols=PC.concat(XC),ppl=[];
+  D.units.forEach((U,ui)=>{const ws=wb.addWorksheet(fnSafe(short(U.name)).slice(0,31),{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+    ws.columns=cols.map(([,w])=>({width:w}));xlHead(ws,1,cols);ws.views=[{state:'frozen',ySplit:1,xSplit:3}];let r=2;
+    allPos(ui).forEach(x=>{const c=D.cards[x.e.c];if(!c)return;const R=posRows(ui,x.gi,x.e),g=U.groups[x.gi].name,pos=disp(c.t),who=x.e.p.join(', ')||'вакансия';
+      x.e.p.forEach(n=>ppl.push([n,U.name,g,x.d,pos,R.main.length+R.side.length]));
+      const pre=[g,x.di==='h'?'Руководство':x.d,pos,who,x.e.n||''];
+      const all=R.main.map((v,i)=>[i+1,'Основные'].concat(v)).concat(R.side.map((v,i)=>[i+1,'Сопутствующие'].concat(v)));
+      if(!all.length){xlCells(ws,r,pre.concat(['','Функции не заполнены']));r++;return}
+      all.forEach(v=>{xlCells(ws,r,pre.concat([v[0]],v.slice(2)));r++})});
+    ws.autoFilter={from:{row:1,column:1},to:{row:Math.max(r-1,1),column:cols.length}}});
+  const wp=wb.addWorksheet('Сотрудники'),PCo=[['ФИО',36],['Подразделение',30],['Блок',22],['Отдел',28],['Должность',34],['Функций',10]];
+  wp.columns=PCo.map(([,w])=>({width:w}));xlHead(wp,1,PCo);wp.views=[{state:'frozen',ySplit:1}];
+  ppl.sort((a,b)=>a[0].localeCompare(b[0],'ru')).forEach((v,i)=>xlCells(wp,i+2,v));wp.autoFilter={from:{row:1,column:1},to:{row:ppl.length+1,column:PCo.length}};
+  saveXL(await wb.xlsx.writeBuffer(),'Функционал - весь центр '+new Date().toLocaleDateString('ru-RU')+'.xlsx');
+}
+async function dlClick(b){if(b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent='Готовлю файл…';
+  try{if(b.dataset.dlall)await dlAll();else{const {a}=parse();await dlPos(+a[0],+a[1],a[2],+a[3],b.dataset.dl||'')}}
+  catch(e){alertBar('Не получилось скачать: '+(e.message||e))}finally{b.disabled=false;b.textContent=t}}
+function dlHtml(e){
+  const one=e.p.length===1;
+  return `<div class="sh">Скачать в Excel</div><div class="links">`+(e.p.length>1?`<button type="button" data-dl="">Вся должность · ${e.p.length} сотр.</button>`:'')+
+    (e.p.length?e.p.map(n=>`<button type="button" data-dl="${esc(n)}">${esc(n)}</button>`).join(''):`<button type="button" data-dl="">Должность (вакансия)</button>`)+`</div>`;
 }
 let LIVE=false, UPFAIL='';
 let SIGNUP=false;
