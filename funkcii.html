@@ -143,6 +143,7 @@ button.orgcard{width:100%;border:0;text-align:left;font:inherit;cursor:pointer}
 .pi .w{font-size:13px;color:var(--muted);margin-top:4px}
 .pi .ob{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
 .pi .ob button{border:0;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600;cursor:pointer;background:color-mix(in srgb,var(--idle) 35%,transparent);color:var(--ink)}
+.pi.pa{background:color-mix(in srgb,var(--ok) 10%,transparent)}
 .pi .ob button.y{background:var(--ok);color:#fff}.pi .ob button:disabled{opacity:.5}
 </style></head><body>
 <div class="nav"><div class="in"><span id="nb"></span><span class="nt" id="nt"></span><span></span></div></div>
@@ -714,7 +715,7 @@ function allPend(){const r=[];D.units.forEach((U,ui)=>allPos(ui).forEach(x=>{con
 function pendHtml(ui,gi,di,pi,e){
   if(!OWNER)return'';const l=pendOf(ui,gi,e);if(!l.length)return'';const c=D.cards[e.c];
   const q=s=>'«'+esc(s||'—')+'»';
-  return `<div class="sh">Правки на решение · ${l.length}</div><div class="pd">`+l.map(p=>{
+  return `<div class="sh">Правки на решение · ${l.length}</div><div class="pd"><div class="pi pa"><span>По этой должности ждут решения: <b>${l.length}</b></span><div class="ob"><button type="button" class="y" data-accall="${ui}-${gi}-${di}-${pi}">Принять всё по должности</button><button type="button" data-dl="" data-pos="${ui}-${gi}-${di}-${pi}">Скачать должность</button></div></div>`+l.map(p=>{
     if(p.t==='e'){const x=p.x,base=x.oi&&x.oi[0]!=='n'?c.ops[+x.oi]:null;let k,b='',bt=['Принять','Отклонить'];
       if(x.isNew){k=x.movedFrom?(x.copy?'Скопирована из «'+esc(x.movedFrom.t)+'»':'Перенесена из «'+esc(x.movedFrom.t)+'»'):'Новая функция';b=`<div class="b">${esc(x.proc||'')}</div>${x.desc?`<div class="ch">${esc(x.desc)}</div>`:''}`}
       else if(x.del){k=x.movedTo?'Перенесена в «'+esc(x.movedTo.t)+'»':'Удалена';b=`<div class="b">${esc(x.proc||(base&&base.proc)||'')}</div>`;bt=[x.movedTo?'Принять перенос':'Принять удаление','Вернуть функцию']}
@@ -725,16 +726,16 @@ function pendHtml(ui,gi,di,pi,e){
     else if(a.how){k='Отметка «Иначе»';b+=`<div class="ch"><b>Как делают:</b> ${esc(a.how)}</div>`;btn=`<button type="button" class="y" data-acc="y" data-ak="m" data-ref="${p.id}">Записать в описание</button><button type="button" data-acc="n" data-ak="m" data-ref="${p.id}">Оставить как было</button>`}
     else{k='Отметка «Иначе» без пояснения';btn=`<button type="button" class="y" data-acc="n" data-ak="m" data-ref="${p.id}">Просмотрено</button>`}
     return `<div class="pi"><div class="k">${k}</div>${b}<div class="w">${esc(nm(a.by))}, ${when(a.at)}</div><div class="ob">${btn}</div></div>`}).join('')+
-  (l.length>1?`<div class="pi"><div class="ob"><button type="button" data-accall="1">Принять всё (${l.length})</button></div></div>`:'')+`</div>`;
+`</div>`;
 }
 function kScreen(){
   nav(['','Функционал'],'Правки');
   const L=allPend(),n=L.reduce((a,x)=>a+x.l.length,0);
-  let h=`<h1>Принять правки</h1><p class="sub">Что изменили коллеги и ещё не проверено. Откройте должность: по каждой правке — «Принять» или «Отклонить». Отклонённая правка возвращает функцию как было.</p>`;
+  let h=`<h1>Принять правки</h1><p class="sub">Что изменили коллеги и ещё не проверено. По каждой должности: «Принять всё» сразу, или «Посмотреть правки» и решить по каждой. Отклонённая правка возвращает функцию как было.</p>`;
   if(!n)return $('out').innerHTML=h+`<div class="ppl" style="color:var(--muted)">Все правки проверены.</div>`;
   h+=`<div class="sh">Ждут решения: ${n} · должностей: ${L.length}</div>`;
   D.units.forEach((U,ui)=>{const l=L.filter(x=>x.ui===ui);if(!l.length)return;
-    h+=`<div class="sh">${esc(U.name)}</div><div class="list">`+l.map(x=>`<button class="row" type="button" data-go="p-${ui}-${x.gi}-${x.di}-${x.pi}"><span class="tx"><span class="t b">${esc(x.t)}</span><span class="s">${esc(x.d)} · ${esc(x.e.p.join(', ')||'вакансия')}</span></span><span class="r">${x.l.length}</span>${CHEV}</button>`).join('')+`</div>`});
+    h+=`<div class="sh">${esc(U.name)}</div><div class="pd">`+l.map(x=>{const k=`${ui}-${x.gi}-${x.di}-${x.pi}`;return `<div class="pi"><button class="row" type="button" data-go="p-${k}" style="padding:0;min-height:0"><span class="tx"><span class="t b">${esc(x.t)}</span><span class="s">${esc(x.d)} · ${esc(x.e.p.join(', ')||'вакансия')}</span></span><span class="r">${x.l.length}</span>${CHEV}</button><div class="ob"><button type="button" data-go="p-${k}">Посмотреть правки</button><button type="button" class="y" data-accall="${k}">Принять всё (${x.l.length})</button><button type="button" data-dl="" data-pos="${k}">Скачать</button></div></div>`}).join('')+`</div>`});
   $('out').innerHTML=h;
 }
 let ACCB=false;
@@ -765,8 +766,8 @@ async function decide(kind,id,yes){
 async function accClick(b){
   if(ACCB)return;ACCB=true;b.disabled=true;
   try{
-    if(b.dataset.accall){const {a}=parse();const ui=+a[0],gi=+a[1],e=posList(ui,gi,a[2])[+a[3]],l=pendOf(ui,gi,e),nNo=l.filter(p=>p.t==='m'&&p.a.st==='no').length;
-      if(!confirm(`Принять все правки (${l.length}) по этой должности?`+(nNo?`\nФункции с отметкой «Не делаю» (${nNo}) будут убраны из должности.`:'')))return;
+    if(b.dataset.accall){const a=b.dataset.accall.split('-');const ui=+a[0],gi=+a[1],e=posList(ui,gi,a[2])[+a[3]],l=pendOf(ui,gi,e),nNo=l.filter(p=>p.t==='m'&&p.a.st==='no').length;
+      if(!confirm(`Принять все правки (${l.length}) по должности «${disp(D.cards[e.c].t)}» (${short(D.units[ui].name)})?`+(nNo?`\nФункции с отметкой «Не делаю» (${nNo}) будут убраны из должности.`:'')))return;
       for(const p of l){if(p.t==='e')await decide('e',p.x.id,true);else await decide('m',p.id,!(p.a.st==='diff'&&!p.a.how))}
       alertOk('Принято: '+l.length)}
     else await decide(b.dataset.ak,b.dataset.ref,b.dataset.acc==='y');
@@ -820,12 +821,11 @@ async function dlAll(){
   saveXL(await wb.xlsx.writeBuffer(),'Функционал - весь центр '+new Date().toLocaleDateString('ru-RU')+'.xlsx');
 }
 async function dlClick(b){if(b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent='Готовлю файл…';
-  try{if(b.dataset.dlall)await dlAll();else{const {a}=parse();await dlPos(+a[0],+a[1],a[2],+a[3],b.dataset.dl||'')}}
+  try{if(b.dataset.dlall)await dlAll();else{const a=b.dataset.pos?b.dataset.pos.split('-'):parse().a;await dlPos(+a[0],+a[1],a[2],+a[3],b.dataset.dl||'')}}
   catch(e){alertBar('Не получилось скачать: '+(e.message||e))}finally{b.disabled=false;b.textContent=t}}
 function dlHtml(e){
-  const one=e.p.length===1;
-  return `<div class="sh">Скачать в Excel</div><div class="links">`+(e.p.length>1?`<button type="button" data-dl="">Вся должность · ${e.p.length} сотр.</button>`:'')+
-    (e.p.length?e.p.map(n=>`<button type="button" data-dl="${esc(n)}">${esc(n)}</button>`).join(''):`<button type="button" data-dl="">Должность (вакансия)</button>`)+`</div>`;
+  return `<div class="sh">Скачать в Excel</div><div class="links"><button type="button" data-dl="">Должность целиком${e.p.length>1?' · '+e.p.length+' сотр.':''}</button></div>`+
+    (e.p.length?`<div class="sh">По сотруднику</div><div class="links">`+e.p.map(n=>`<button type="button" data-dl="${esc(n)}">${esc(n)}</button>`).join('')+`</div>`:'');
 }
 // Убранные должности (18.12.2026): стратегический директор по образованию и науке — его функции уже есть у руководителя сектора стратегии и образования.
 const DROP_POS=[{u:'ЦА',t:'Стратегический директор по образованию и науке'}];
