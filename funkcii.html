@@ -589,6 +589,7 @@ async function start(){
       const nd=await decryptSeed(km.join('|'),'f-up-'+cur+'.enc'); await seed(nd); D={units:nd.units,auto:nd.auto,cards:nd.cards};
     }catch(e){console.warn('patch',e);UPFAIL=String(e&&e.message||e)} }
   addNewPositions();
+  dropPositions();
   index();
   $('out').innerHTML='<div class="msg">Загружаю отметки коллег…</div>';
   try{ALL=await loadColl('fa'); const e=await loadColl('fe'); EDITS={}; Object.entries(e).forEach(([id,v])=>{v.id=id;EDITS[id]=v})}catch(_){}
@@ -825,6 +826,13 @@ function dlHtml(e){
   const one=e.p.length===1;
   return `<div class="sh">Скачать в Excel</div><div class="links">`+(e.p.length>1?`<button type="button" data-dl="">Вся должность · ${e.p.length} сотр.</button>`:'')+
     (e.p.length?e.p.map(n=>`<button type="button" data-dl="${esc(n)}">${esc(n)}</button>`).join(''):`<button type="button" data-dl="">Должность (вакансия)</button>`)+`</div>`;
+}
+// Убранные должности (18.12.2026): стратегический директор по образованию и науке — его функции уже есть у руководителя сектора стратегии и образования.
+const DROP_POS=[{u:'ЦА',t:'Стратегический директор по образованию и науке'}];
+function dropPositions(){
+  DROP_POS.forEach(dp=>D.units.forEach(U=>{if(U.id!==dp.u)return;U.groups.forEach(g=>{
+    const keep=e=>!(D.cards[e.c]&&D.cards[e.c].t===dp.t);
+    g.head=g.head.filter(keep); g.depts.forEach(d=>d.pos=d.pos.filter(keep)); g.depts=g.depts.filter(d=>d.pos.length)})}));
 }
 let LIVE=false, UPFAIL='';
 let SIGNUP=false;
